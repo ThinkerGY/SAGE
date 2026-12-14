@@ -1,0 +1,90 @@
+# Reference settings; scripts use CLI arguments, not this YAML.
+schema_version: '1.0'
+paper:
+  encoder: nvidia/NV-Embed-v2
+  llm: meta-llama/Llama-3.3-70B-Instruct
+  embedding_dimension: 4096
+  semantic_index_depth: 2
+  gmm_component_selection: BIC
+  atomic_queries_per_passage: 3
+  hard_negative_cap: 20
+  answerability_threshold: 0.92
+  target_margin: 0.6
+  selected_node_ratio: 0.2
+  acs_depth: 2
+  acs_hidden_dimension: 4096
+  optimizer: AdamW
+  learning_rate: 0.0001
+  training_batch_size: 8
+  epochs: 60
+  warmup_ratio: 0.1
+  weight_decay: 0.01
+  node_routing_budget: 5
+  top_k: 5
+  score_fusion: per_node_minmax
+  passage_deduplication: max_score
+  benchmark_queries_used_for_offline_calibration: false
+implementation:
+  data:
+    repository: osunlp/HippoRAG_2
+    revision: 488c53fb27dd28f70412e18004bd49f791600574
+    data_dir: datasets
+    artifacts_dir: artifacts
+  encoding:
+    model_revision: 3fa59658547db50a1e8e3346cf057fd0c77ed6ef
+    max_length: 32768
+    batch_size: 8
+    device: cuda
+    inference_dtype: auto
+    frozen: true
+  gmm:
+    covariance_type: diag
+    component_ratios:
+    - 1/8
+    - 1/4
+    - 1/2
+    seed: 42
+    max_iter: 100
+    tol: 0.001
+    reg_covar: 0.0001
+    target_mean_assignments:
+      nq: 3.0
+      popqa: 3.1
+      musique: 3.0
+      2wiki: 3.2
+      hotpotqa: 3.0
+      narrativeqa: 3.1
+  llm:
+    temperature: 0.0
+    top_p: 1.0
+    context_limit: 131072
+    concurrency: 8
+    max_output_tokens:
+      node_summary: 1024
+      atomic_query_generation: 512
+      atomic_query_validation: 1024
+      qa_reader: 256
+  query_validation:
+    local_recoverability_top_k: 5
+  hard_negatives:
+    near_duplicate_threshold: 0.85
+    answerability_tolerance: 0.05
+  lsd:
+    selection_budget: ceil_ratio_times_total_nodes
+    undefined_node_selection: exclude
+  acs:
+    seed: 42
+    training_dtype: float32
+    schedule: linear_warmup_linear_decay
+    checkpoint_steps: 1000
+  retrieval:
+    minmax_epsilon: 1.0e-08
+    methods:
+    - sage
+    - two_layer_cosine
+    - nv_embed_v2
+  evaluation:
+    retrieval_cutoffs:
+    - 2
+    - 5
+    qa_metric: squad_normalized_token_f1_max_over_gold_macro_mean
